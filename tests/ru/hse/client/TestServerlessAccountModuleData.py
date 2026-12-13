@@ -126,7 +126,6 @@ class TestServerlessAccountModuleData:
         #arrange
         correct_login = "user"
         correct_session = 1
-        init_balance = 100.0
         delta_correct_deposit = 100.0
         delta_correct_withdraw = 100.0
 
@@ -162,7 +161,6 @@ class TestServerlessAccountModuleData:
         #arrange
         correct_login = "user"
         correct_session = 1
-        init_balance = 50.0
         delta_correct_withdraw = 100.0
 
         #record
@@ -242,7 +240,6 @@ class TestServerlessAccountModuleData:
         #arrange
         correct_login = "user"
         correct_session = 1
-        init_balance = 50.0
 
         #record
         error_response = OperationResponse(exception_code, None)
