@@ -5,6 +5,8 @@ import pytest
 from subprocess import Popen, PIPE
 from pathlib import Path
 from random import randint
+from urllib.error import URLError
+from urllib.request import urlopen
 
 from ru.hse.client.Client import Client
 
@@ -18,6 +20,20 @@ def _wait_port(host: str, port: int, timeout_s: float = 10.0) -> None:
         except OSError:
             time.sleep(0.1)
     raise RuntimeError(f"Server did not start on {host}:{port} within {timeout_s}s")
+
+
+def _wait_http_ready(url: str, timeout_s: float = 20.0) -> None:
+    """Ждёт, пока Javalin зарегистрирует маршруты, а не только откроет порт."""
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        try:
+            with urlopen(url, timeout=0.5) as response:
+                if response.status == 200:
+                    return
+        except (URLError, OSError):
+            pass
+        time.sleep(0.1)
+    raise RuntimeError(f"HTTP endpoint {url} did not become ready within {timeout_s}s")
 
 
 class TestServerClientSystem:
@@ -56,6 +72,7 @@ class TestServerClientSystem:
 
         try:
             _wait_port("127.0.0.1", port, timeout_s=20)
+            _wait_http_ready(f"http://127.0.0.1:{port}/")
         except RuntimeError:
             process.kill()
             raise
