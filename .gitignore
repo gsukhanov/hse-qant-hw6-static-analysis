@@ -1,0 +1,18 @@
+# Virtual environments and local tool caches
+.venv/
+.uv-cache/
+.analysis/
+
+# Python bytecode and test caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# IDE files
+.idea/
+
+# Generated analysis artifacts (uploaded by CI, not committed)
+reports/
+
+# HSQLDB runtime files created when the bundled test server runs
+server/accounts.*
