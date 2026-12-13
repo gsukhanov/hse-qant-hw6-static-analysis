@@ -64,24 +64,25 @@ class TestServerClientSystem:
         yield "local-server"
         os.environ.pop("SERVER_URL", None)
 
+        stdout = ""
+        stderr = ""
         try:
-            if process.stdin:
-                process.stdin.write("stop\n")
-                process.stdin.flush()
-        except Exception:
-            pass
-
-        try:
-            process.wait(timeout=5)
+            stdout, stderr = process.communicate(input="stop\n", timeout=10)
         except Exception:
             try:
-                process.terminate()
-                process.wait(timeout=3)
+                process.kill()
             except Exception:
-                try:
-                    process.kill()
-                except Exception:
-                    pass
+                pass
+            try:
+                stdout, stderr = process.communicate(timeout=5)
+            except Exception:
+                pass
+
+        # Вывод сервера полезен для диагностики интеграционных сбоев в CI.
+        print("--- Java server stdout (tail) ---")
+        print(stdout[-4000:])
+        print("--- Java server stderr (tail) ---")
+        print(stderr[-4000:])
 
     def setup_method(self):
         self.client = Client(os.getenv("SERVER_URL", "http://localhost:7000"), None)
