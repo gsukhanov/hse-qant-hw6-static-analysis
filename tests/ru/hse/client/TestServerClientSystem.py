@@ -40,8 +40,13 @@ class TestServerClientSystem:
         else:
             java_executable = "java"
 
+        # Берём свободный порт: фиксированный 7000 может быть занят на CI-раннере.
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = int(probe.getsockname()[1])
+
         process = Popen(
-            [java_executable, "-jar", jar_path.name],
+            [java_executable, "-jar", jar_path.name, str(port)],
             cwd=str(server_dir),
             stdin=PIPE,
             stdout=PIPE,
@@ -49,10 +54,15 @@ class TestServerClientSystem:
             text=True,
         )
 
+        try:
+            _wait_port("127.0.0.1", port, timeout_s=20)
+        except RuntimeError:
+            process.kill()
+            raise
 
-        _wait_port("127.0.0.1", 7000, timeout_s=12)
-
+        os.environ["SERVER_URL"] = f"http://127.0.0.1:{port}"
         yield "local-server"
+        os.environ.pop("SERVER_URL", None)
 
         try:
             if process.stdin:
