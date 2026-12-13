@@ -6,12 +6,12 @@ from ru.hse.OperationResponse import OperationResponse
 class IAccountDataSource(ABC):
     @abstractmethod
     def withdraw(self, login: str, session: int, balance: float) -> OperationResponse:
-        pass
+        """Снимает ``balance`` со счёта ``login`` в сессии ``session``."""
 
     @abstractmethod
     def deposit(self, login: str, session: int, balance: float) -> OperationResponse:
-        pass
+        """Пополняет счёт ``login`` на ``balance`` в сессии ``session``."""
 
     @abstractmethod
     def get_balance(self, login: str, session: int) -> OperationResponse:
-        pass
+        """Возвращает баланс счёта ``login`` в сессии ``session``."""

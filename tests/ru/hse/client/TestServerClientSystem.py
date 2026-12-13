@@ -32,8 +32,16 @@ class TestServerClientSystem:
         server_dir = project_root / "server"
         jar_path = server_dir / "HomeTask04Java.jar"
 
+        java_home = os.getenv("JAVA_HOME")
+        if java_home:
+            java_executable = str(
+                Path(java_home) / "bin" / ("java.exe" if os.name == "nt" else "java")
+            )
+        else:
+            java_executable = "java"
+
         process = Popen(
-            ["java", "-jar", jar_path.name],
+            [java_executable, "-jar", jar_path.name],
             cwd=str(server_dir),
             stdin=PIPE,
             stdout=PIPE,
@@ -78,7 +86,7 @@ class TestServerClientSystem:
 
         #assert
         assert account is not None
-        assert account.active_session
+        assert account.active_session is not None
 
         self.client.logout(account)
 
@@ -94,6 +102,6 @@ class TestServerClientSystem:
 
         #assert
         assert account is not None
-        assert account.active_session
+        assert account.active_session is not None
 
         self.client.logout(account)
