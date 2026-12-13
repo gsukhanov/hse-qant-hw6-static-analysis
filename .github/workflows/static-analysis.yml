@@ -1,0 +1,130 @@
+name: Static analysis
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-analysis:
+    name: Static analysis and tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install project and analyzer dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Set up Java for integration tests
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Create reports directory
+        run: mkdir -p reports
+
+      - name: "1. black: formatting check"
+        run: |
+          set +e
+          black --check --diff src > reports/01-black.log 2>&1
+          status=$?
+          echo "$status" > reports/01-black.status
+          cat reports/01-black.log
+          exit "$status"
+
+      - name: "2. flake8: style and basic errors"
+        if: always()
+        run: |
+          set +e
+          flake8 src --extend-ignore=CCR001 > reports/02-flake8.log 2>&1
+          status=$?
+          echo "$status" > reports/02-flake8.status
+          cat reports/02-flake8.log
+          exit "$status"
+
+      - name: "3. flake8-cognitive-complexity: cognitive complexity"
+        if: always()
+        run: |
+          set +e
+          flake8 src --select=CCR001 --max-cognitive-complexity=7 > reports/03-ccr.log 2>&1
+          status=$?
+          echo "$status" > reports/03-ccr.status
+          cat reports/03-ccr.log
+          exit "$status"
+
+      - name: "4. pyrefly: static type checking"
+        if: always()
+        run: |
+          set +e
+          pyrefly check > reports/04-pyrefly.log 2>&1
+          status=$?
+          echo "$status" > reports/04-pyrefly.status
+          cat reports/04-pyrefly.log
+          exit "$status"
+
+      - name: "5. vulture: dead code search"
+        if: always()
+        run: |
+          set +e
+          vulture src vulture_whitelist.py > reports/05-vulture.log 2>&1
+          status=$?
+          echo "$status" > reports/05-vulture.status
+          cat reports/05-vulture.log
+          exit "$status"
+
+      - name: "6. bandit: security scan"
+        if: always()
+        run: |
+          set +e
+          bandit -r src -f txt > reports/06-bandit.log 2>&1
+          status=$?
+          echo "$status" > reports/06-bandit.status
+          cat reports/06-bandit.log
+          exit "$status"
+
+      - name: "7. pytest: unit and integration tests"
+        if: always()
+        run: |
+          set +e
+          pytest -q > reports/07-pytest.log 2>&1
+          status=$?
+          echo "$status" > reports/07-pytest.status
+          cat reports/07-pytest.log
+          exit "$status"
+
+      - name: Build markdown report
+        if: always()
+        run: python scripts/build_report.py
+
+      - name: Publish report to job summary
+        if: always()
+        run: cat reports/static-analysis-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: static-analysis-report
+          path: reports/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Verify that every check exited with code 0
+        if: always()
+        run: python scripts/check_status.py

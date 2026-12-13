@@ -1,0 +1,14 @@
+[flake8]
+; Black formats code with a line length of 88 characters, so the linter must
+; use the same limit; E203 is the standard Black-compatible exemption for
+; whitespace in slices. No other rules are disabled here.
+max-line-length = 88
+extend-ignore = E203
+exclude =
+    .git,
+    .venv,
+    .uv-cache,
+    .analysis,
+    __pycache__,
+    build,
+    dist,

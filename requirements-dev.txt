@@ -1,0 +1,9 @@
+# Analyzers used by the CI static-analysis chain. Versions are pinned so that
+# the local run and the GitHub Actions run produce identical results.
+black==26.12.0
+flake8==7.5.0
+flake8-cognitive-complexity==0.1.0
+pyrefly==1.5.3
+types-requests==2.33.0.20261030
+vulture==2.16
+bandit==1.9.4
